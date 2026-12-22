@@ -12,6 +12,7 @@ public class VideoDurationProvider {
     private readonly FFmpegService _ffmpegService;
 
     public VideoDurationProvider(FFmpegService ffmpegService) {
+        _ffmpegService = ffmpegService;
         if (!File.Exists(_durationCacheFile))
             return;
 
@@ -23,7 +24,6 @@ public class VideoDurationProvider {
                 _durationCache[parts[0]] = TimeSpan.Parse(parts[1]);
             }
         }
-        _ffmpegService = ffmpegService;
     }
     
     public bool TryGetVideoDuration(string filePath, out TimeSpan duration, out bool canVideoBeProcessed) {
