@@ -8,16 +8,18 @@ using static Celeste.Mod.Vidcutter.Utils.FileConstants;
 
 namespace Celeste.Mod.Vidcutter.Tasks.FFmpegInstallation;
 
-public abstract class FFmpegInstallerBase(FFmpegContext ffmpegContext, IProgress progress) {
+public abstract class FFmpegInstallerBase(FFmpegContext ffmpegContext) : ITask {
     protected abstract string DownloadUrl { get; }
     private string DownloadFileName => DownloadUrl.Split('/').Last();
 
     private bool _isInstalling;
+    private static IProgress _progress;
 
-    public void InstallFFmpegAsynchronously(Action onComplete = null) {
+    public void Execute(IProgress progress, Action onComplete = null) {
         if (_isInstalling)
             return;
         _isInstalling = true;
+        _progress = progress;
         progress.Task = new Task(InstallFFmpegTask);
         progress.OnComplete += () => {
             _isInstalling = false;
@@ -38,7 +40,7 @@ public abstract class FFmpegInstallerBase(FFmpegContext ffmpegContext, IProgress
             if (!DownloadFFmpegFromUrl(downloadPath))
                 return;
 
-            progress.Message = Dialog.Clean("VIDCUTTER_EXTRACTINGFFMPEG");
+            _progress.Message = Dialog.Clean("VIDCUTTER_EXTRACTINGFFMPEG");
             ExtractArchive(downloadPath, VidcutterWorkingDirectory);
 
             if (File.Exists(downloadPath))
@@ -60,16 +62,16 @@ public abstract class FFmpegInstallerBase(FFmpegContext ffmpegContext, IProgress
         return false;
     }
 
-    private bool HandleProgressFromEverestUpdater(int position, long length, int speed) {
+    private static bool HandleProgressFromEverestUpdater(int position, long length, int speed) {
         string messageProgress;
         if (length > 0) {
             int currentProgress = (int) Math.Floor(100D * (position / (double) length));
-            progress.Progress = currentProgress / 100f;
+            _progress.Progress = currentProgress / 100f;
             messageProgress = $"{currentProgress}%";
         } else {
             messageProgress = $"{(int) Math.Floor(position / 1000D)}KiB";
         }
-        progress.Message = Dialog.Clean("VIDCUTTER_DOWNLOADINGFFMPEG") + $" {messageProgress} @ {speed} KiB/s";
+        _progress.Message = Dialog.Clean("VIDCUTTER_DOWNLOADINGFFMPEG") + $" {messageProgress} @ {speed} KiB/s";
         return true;
     }
 
