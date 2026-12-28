@@ -24,11 +24,10 @@ public class HotkeyHooks : IHook {
     private static void CutClipFromLastSaveState() {
         FFmpegContext ffmpegContext = new(Settings.Crf);
         if (!ffmpegContext.IsFFmpegInstalled) {
-            FFmpegInstallerBase ffmpegInstaller = FFmpegInstallerFactory.Create(
-                ffmpegContext,
-                TooltipWithProgress.Get()
+            FFmpegInstallerFactory.Create(ffmpegContext).Execute(
+                TooltipWithProgress.Get(),
+                onComplete: CutClipFromLastSaveState
             );
-            ffmpegInstaller.InstallFFmpegAsynchronously(onComplete: CutClipFromLastSaveState);
             return;
         }
 
@@ -41,12 +40,15 @@ public class HotkeyHooks : IHook {
                 
             FFmpegService ffmpegService = new(ffmpegContext);
 
-            TooltipWithProgress progress = TooltipWithProgress.Get();
-            CutClipFromLastVideo cutClipFromLastVideo = new(progress, ffmpegService, Settings.VideoFolder, clip);
-            
-            progress.OnComplete += () => SimpleTooltip.Show($"{cutClipFromLastVideo.GetOutputFileName()} {Dialog.Clean("VIDCUTTER_TOOLTIP_PROCESSED_VIDEO")}");
-            
-            cutClipFromLastVideo.Execute();
+            CutClipFromLastVideo cutClipFromLastVideo = new(ffmpegService, Settings.VideoFolder, clip);
+
+            cutClipFromLastVideo.Execute(
+                progress: TooltipWithProgress.Get(),
+                onComplete: () =>
+                SimpleTooltip.Show(
+                    $"{cutClipFromLastVideo.GetOutputFileName()} {Dialog.Clean("VIDCUTTER_TOOLTIP_PROCESSED_VIDEO")}"
+                )
+            );
         } catch (VideoProcessingException exception) {
             SimpleTooltip.Show(Dialog.Clean(exception.DialogId));
         }

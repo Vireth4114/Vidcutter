@@ -14,19 +14,23 @@ using static Celeste.Mod.Vidcutter.Utils.FileConstants;
 
 namespace Celeste.Mod.Vidcutter.Tasks;
 
-public class ProcessVideos(IProgress progress, FFmpegService ffmpegService, ClipDelays delays, string outputFolder) {
+public class ProcessVideos(
+    FFmpegService ffmpegService,
+    ClipDelays delays,
+    string outputFolder,
+    List<LevelInAVideo> rows
+) : ITask {
     private static readonly string ClipsIndexFile = Path.Combine(VidcutterWorkingDirectory, "videos.txt");
     private readonly ClipProcessor _clipProcessor = new(delays);
     private VideoFileRepository VideoFileRepository => new(new VideoDurationProvider(ffmpegService));
     
-
-    public void Execute(List<LevelInAVideo> rows, Action onComplete = null) {
-        progress.Task = new Task(() => ProcessVideoTask(rows));
+    public void Execute(IProgress progress, Action onComplete = null) {
+        progress.Task = new Task(() => ProcessVideoTask(progress));
         progress.OnComplete += onComplete;
         progress.Start();
     }
 
-    private void ProcessVideoTask(List<LevelInAVideo> rows) {
+    private void ProcessVideoTask(IProgress progress) {
         try {
             int clipIdx = 1;
             int rowIdx = 1;
@@ -34,7 +38,7 @@ public class ProcessVideos(IProgress progress, FFmpegService ffmpegService, Clip
             using (StreamWriter clipsIndexWriter = new(ClipsIndexFile)) {
                 foreach (LevelInAVideo levelInAVideo in rows) {
                     progress.AddLine(Dialog.Clean("VIDCUTTER_PROCESSINGVIDEO") + $" {levelInAVideo.VideoName} ({levelInAVideo.Level}) ({rowIdx++}/{rows.Count})");
-                    clipIdx = ProcessRow(levelInAVideo, clipsIndexWriter, clipIdx);
+                    clipIdx = ProcessRow(progress, levelInAVideo, clipsIndexWriter, clipIdx);
                 }
             }
 
@@ -45,7 +49,7 @@ public class ProcessVideos(IProgress progress, FFmpegService ffmpegService, Clip
         }
     }
 
-    private int ProcessRow(LevelInAVideo levelInAVideo, StreamWriter clipsIndexWriter, int startIdx = 1) {
+    private int ProcessRow(IProgress progress, LevelInAVideo levelInAVideo, StreamWriter clipsIndexWriter, int startIdx = 1) {
         List<LoggedString> logsForRow = LogService.GetAllLogs(
             VideoFileRepository.Get(levelInAVideo.VideoPath),
             levelInAVideo.Level
@@ -65,7 +69,7 @@ public class ProcessVideos(IProgress progress, FFmpegService ffmpegService, Clip
                 clip.StartTimeWithDelay - video.CreationTime, 
                 clip.EndTimeWithDelay - video.CreationTime,
                 output: Path.Combine(VidcutterWorkingDirectory, videoName),
-                newProgress => progress.Progress = newProgress
+                newprogress => progress.Progress = newprogress
             );
             
             clipsIndexWriter.WriteLine($"file '{videoName}'");

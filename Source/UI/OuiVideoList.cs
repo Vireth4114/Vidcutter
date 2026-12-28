@@ -26,19 +26,14 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
     
     private FFmpegService _ffmpegService;
     private string _videoFolder;
-    private ProcessVideos _processVideos;
+    private ClipDelays _clipDelays;
     
     private TextMenu _menu;
 
     public void Configure(FFmpegService ffmpegService, ISettings settings) {
         _ffmpegService = ffmpegService;
         _videoFolder = settings.VideoFolder;
-        _processVideos = new ProcessVideos(
-            new OuiVidcutterProgress(Dialog.Clean("VIDCUTTER_PROCESS_TITLE")),
-            _ffmpegService,
-            settings.GetClipDelays(),
-            settings.VideoFolder
-        );
+        _clipDelays = settings.GetClipDelays();
     }
 
     private void ReloadMenu() {
@@ -123,10 +118,19 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
         return button;
     }
 
+    private ProcessVideos GetProcessVideosTask() {
+        return new ProcessVideos(
+            _ffmpegService,
+            _clipDelays,
+            _videoFolder,
+            GetRowsToProcess()
+        );
+    }
+
     private Button GetProcessButton() {
         return GetButton(Dialog.Clean("VIDCUTTER_PROCESS"), () => {
-            _processVideos.Execute(
-                rows: GetRowsToProcess(),
+            GetProcessVideosTask().Execute(
+                new OuiVidcutterProgress(Dialog.Clean("VIDCUTTER_PROCESS_TITLE")),
                 onComplete: () => Overworld.Goto<OuiModOptions>()
             );
         });
@@ -134,8 +138,8 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
 
     private Button GetProcessAndDeleteButton() {
         return GetButton(Dialog.Clean("VIDCUTTER_PROCESS_AND_DELETE"), () => {
-            _processVideos.Execute(
-                rows: GetRowsToProcess(),
+            GetProcessVideosTask().Execute(
+                new OuiVidcutterProgress(Dialog.Clean("VIDCUTTER_PROCESS_TITLE")),
                 onComplete: () => {
                     LogService.DeleteLogs(GetRowsToProcess());
                     Overworld.Goto<OuiModOptions>();

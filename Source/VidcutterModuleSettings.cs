@@ -68,13 +68,10 @@ public class VidcutterModuleSettings : EverestModuleSettings, ISettings {
                 if (ffmpegContext.IsFFmpegInstalled) {
                     GotoVideoList(ffmpegContext);
                 } else {
-                    FFmpegInstallerBase ffmpegInstaller = FFmpegInstallerFactory.Create(
-                        ffmpegContext,
-                        new OuiVidcutterProgress(Dialog.Clean("VIDCUTTER_FFMPEG_TITLE"))
+                    FFmpegInstallerFactory.Create(ffmpegContext).Execute(
+                        new OuiVidcutterProgress(Dialog.Clean("VIDCUTTER_FFMPEG_TITLE")),
+                        onComplete: () => GotoVideoList(ffmpegContext)
                     );
-                    ffmpegInstaller.InstallFFmpegAsynchronously(onComplete: () => {
-                        GotoVideoList(ffmpegContext);
-                    });
                 }
             }
         });
