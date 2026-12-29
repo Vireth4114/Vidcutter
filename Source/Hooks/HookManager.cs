@@ -32,8 +32,10 @@ public static class HookManager{
 
     public static void Log(string message, Session session) {
         LoggedString log = LoggedString.GetFromSession(message, session);
-        
-        if (!State.IsFromASavestate && log.IsCleared()) {
+
+        if (log.IsGoldenRelated()) {
+            LogService.WriteLog(log);
+        } else if (!State.IsFromASavestate && log.IsCleared()) {
             if (State.LastEvent != null && !State.LastEvent.IsCleared()) {
                 LogService.WriteLog(State.LastEvent);
             } 

@@ -56,6 +56,10 @@ public record LoggedString(
         return CollectableEvents.Contains(Event);
     }
     
+    public bool IsGoldenRelated() {
+        return Event.StartsWith("GOLDEN");
+    }
+    
     public bool BackToStartOfInterRoom() {
         return Event is "BACK TO START OF INTER ROOM" or "INTER ROOM PASSED";
     }
