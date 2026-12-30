@@ -35,13 +35,14 @@ public static class HookManager{
 
         if (log.IsGoldenRelated()) {
             LogService.WriteLog(log);
-        } else if (!State.IsFromASavestate && log.IsCleared()) {
-            if (State.LastEvent != null && !State.LastEvent.IsCleared()) {
-                LogService.WriteLog(State.LastEvent);
-            } 
-            LogService.WriteLog(log);
+        } else {
+            if (!State.IsFromASavestate && log.IsCleared()) {
+                if (State.LastEvent != null && !State.LastEvent.IsCleared()) {
+                    LogService.WriteLog(State.LastEvent);
+                }
+                LogService.WriteLog(log);
+            }
+            State.LastEvent = log;
         }
-
-        State.LastEvent = log;
     }
 }

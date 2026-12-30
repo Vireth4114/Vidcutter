@@ -38,7 +38,7 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
 
     private void ReloadMenu() {
         VideoFileRepository videoFileRepository = new(new VideoDurationProvider(_ffmpegService));
-        ClipProcessor clipProcessor = new();
+        RegularClipProcessor regularClipProcessor = new();
         TextMenu oldMenu = _menu;
         if (oldMenu != null) {
             Scene.Remove(oldMenu);
@@ -51,7 +51,7 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
         _selectedRows.Clear();
 
         foreach (VideoFile video in videoFileRepository.GetAllVideos(_videoFolder)) {
-            HashSet<LevelInAVideo> rowsForVideo = clipProcessor.GetClipsFromLogs(LogService.GetAllLogs(video))
+            HashSet<LevelInAVideo> rowsForVideo = regularClipProcessor.GetClipsFromLogs(LogService.GetAllLogs(video))
                 .GroupBy(clip => clip.Level)
                 .Select(g => new LevelInAVideo(video.FilePath, g.Key) {
                     FirstLog = g.First().Start,
@@ -71,6 +71,7 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
         } else {
             _menu.Add(GetProcessButton());
             _menu.Add(GetProcessAndDeleteButton());
+            _menu.Add(GetProcessGoldenButton());
             _menu.Add(GetDeleteButton());
         }
 
@@ -121,7 +122,9 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
     private ProcessVideos GetProcessVideosTask() {
         return new ProcessVideos(
             _ffmpegService,
-            _clipDelays,
+            new RegularClipProcessor(
+                _clipDelays
+            ),
             _videoFolder,
             GetRowsToProcess()
         );
@@ -145,6 +148,12 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
                     Overworld.Goto<OuiModOptions>();
                 }
             );
+        });
+    }
+
+    private Button GetProcessGoldenButton() {
+        return GetButton(Dialog.Clean("VIDCUTTER_PROCESS_GOLDEN"), () => {
+            Overworld.Goto<OuiProcessGoldenConfiguration>().Configure(_ffmpegService, _videoFolder, GetRowsToProcess());
         });
     }
 

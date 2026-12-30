@@ -16,6 +16,10 @@ public record GameplayClip(LoggedString Start, LoggedString End, float StartDela
     }
 
     public override string ToString() {
-        return $"Start: {Start}, End: {End}";
+        return $"Start: {Start:hh:mm:ss.fff}, End: {End:hh:mm:ss.fff}";
+    }
+
+    public TimedGameplayClip ToTimedGameplayClip() {
+        return new TimedGameplayClip(StartTimeWithDelay, EndTimeWithDelay);
     }
 }
