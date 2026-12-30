@@ -23,6 +23,7 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
     
     private FFmpegService _ffmpegService;
     private string _videoFolder;
+    private float _videoOffset;
     private VideoFileRepository _videoFileRepository;
 
     private float _delayBefore;
@@ -35,9 +36,10 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
     
     private TextMenu _menu;
 
-    public void Configure(FFmpegService ffmpegService, string videoFolder, List<LevelInAVideo> rows) {
+    public void Configure(FFmpegService ffmpegService, string videoFolder, float videoOffset, List<LevelInAVideo> rows) {
         _ffmpegService = ffmpegService;
         _videoFolder = videoFolder;
+        _videoOffset = videoOffset;
         _rows = rows;
         _videoFileRepository = new VideoFileRepository(new VideoDurationProvider(ffmpegService));
     }
@@ -48,7 +50,7 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
             Scene.Remove(oldMenu);
         }
         _menu = new TextMenu();
-        SortedSet<string> rooms = GetAllRooms();
+        List<string> rooms = GetAllRooms();
 
         _menu.Add(new TextMenuExt.EnumerableSlider<string>("Only cut runs from", rooms, rooms.LastOrDefault()) {
             OnValueChange = value => _cutoffRoom = value
@@ -97,7 +99,8 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
                         new ClipDelays(
                             _delayBefore,
                             _delayAfterDeath,
-                            _delayAfterGolden
+                            _delayAfterGolden,
+                            _videoOffset
                         )
                     ),
                     _videoFolder,
@@ -112,8 +115,8 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
         Scene.Add(_menu);
     }
 
-    private SortedSet<string> GetAllRooms() {
-        SortedSet<string> rooms = []; 
+    private List<string> GetAllRooms() {
+        Dictionary<string, int> rooms = []; 
         foreach (LevelInAVideo levelInAVideo in _rows) {
             List<LoggedString> logs = LogService.GetAllLogs(
                 _videoFileRepository.Get(levelInAVideo.VideoPath),
@@ -122,7 +125,9 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
             bool inGolden = false;
             foreach (LoggedString log in logs) {
                 if (inGolden) {
-                    rooms.Add(log.Room);
+                    if (!rooms.ContainsKey(log.Room)) {
+                        rooms[log.Room] = rooms.Count;
+                    }
                 }
                 if (log.Event == "GOLDEN GRAB") {
                     inGolden = true;
@@ -131,7 +136,12 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
                 }
             }
         }
-        return rooms;
+        List<string> orderedRooms = new(new string[rooms.Count]);
+        foreach (KeyValuePair<string, int> pair in rooms) {
+            Logger.Info("v", pair.Key+" "+pair.Value);
+            orderedRooms[pair.Value] = pair.Key;
+        }
+        return orderedRooms;
     }
 
     public override IEnumerator Enter(Oui from) {

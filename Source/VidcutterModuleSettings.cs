@@ -46,6 +46,22 @@ public class VidcutterModuleSettings : EverestModuleSettings, ISettings {
         });
     }
 
+    [SettingIgnore]
+    public float VideoOffset { get; set; } = 0.6f;
+    public void CreateVideoOffsetEntry(TextMenu menu, bool inGame) {
+        TextMenuExt.EaseInSubHeaderExt subHeader = new(Dialog.Clean("MODOPTIONS_VIDCUTTER_VIDEOOFFSET_SUB"), false, menu) {
+            HeightExtra = 0.0f
+        };
+        menu.Add(new TextMenu.Slider(Dialog.Clean("MODOPTIONS_VIDCUTTER_VIDEOOFFSET"), i => $"{i/5.0}s", -10, 20, (int)(VideoOffset*5.0)) {
+            OnValueChange = value => {
+                VideoOffset = value;
+            },
+            OnEnter = () => subHeader.FadeVisible = true,
+            OnLeave = () => subHeader.FadeVisible = false
+        });
+        menu.Add(subHeader);
+    }
+
     [SettingName("MODOPTIONS_VIDCUTTER_CRF")]
     [SettingSubText("MODOPTIONS_VIDCUTTER_CRF_SUB")]
     [SettingRange(0, 51)]

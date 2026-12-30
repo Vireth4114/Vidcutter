@@ -53,7 +53,7 @@ public class ProcessVideos(
             VideoFileRepository.Get(levelInAVideo.VideoPath),
             levelInAVideo.Level
         );
-        List<TimedGameplayClip> clips = clipProcessor.GetTimedClipsFromLogs(logsForRow).FindAll(clip => clip.Duration > 0.2);
+        List<TimedGameplayClip> clips = clipProcessor.GetTimedClipsFromLogs(logsForRow).FindAll(clip => clip.Duration > 0.05);
         VideoFile video = VideoFileRepository.Get(levelInAVideo.VideoPath);
         int clipIdx = startIdx;
         foreach (TimedGameplayClip clip in clips) {

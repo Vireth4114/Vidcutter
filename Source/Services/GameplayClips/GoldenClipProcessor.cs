@@ -15,17 +15,16 @@ public class GoldenClipProcessor(GoldenClipConfiguration configuration, ClipDela
             if (log.Event == "GOLDEN GRAB") {
                 inGolden = true;
             }
-            if (log.Event == "GOLDEN DEATH" || log.Event == "GOLDEN") {
-                logsInRun.Add(log with { Time = log.Time + TimeSpan.FromSeconds(1)});
+            if (inGolden) {
+                logsInRun.Add(log);
+            }
+            if (log.Event is "GOLDEN DEATH" or "GOLDEN") {
                 TimedGameplayClip timedGameplayClip = GetGameplayClip(logsInRun);
                 if (timedGameplayClip != null) {
                     processedClips.Add(timedGameplayClip);
                 }
                 logsInRun.Clear();
                 inGolden = false;
-            }
-            if (inGolden) {
-                logsInRun.Add(log);
             }
         }
         return processedClips;

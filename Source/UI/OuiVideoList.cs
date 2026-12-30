@@ -25,15 +25,13 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
     private readonly List<LevelRow> _rows = [];
     
     private FFmpegService _ffmpegService;
-    private string _videoFolder;
-    private ClipDelays _clipDelays;
+    private ISettings _settings;
     
     private TextMenu _menu;
 
     public void Configure(FFmpegService ffmpegService, ISettings settings) {
         _ffmpegService = ffmpegService;
-        _videoFolder = settings.VideoFolder;
-        _clipDelays = settings.GetClipDelays();
+        _settings = settings;
     }
 
     private void ReloadMenu() {
@@ -50,7 +48,7 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
         _rows.Clear();
         _selectedRows.Clear();
 
-        foreach (VideoFile video in videoFileRepository.GetAllVideos(_videoFolder)) {
+        foreach (VideoFile video in videoFileRepository.GetAllVideos(_settings.VideoFolder)) {
             HashSet<LevelInAVideo> rowsForVideo = regularClipProcessor.GetClipsFromLogs(LogService.GetAllLogs(video))
                 .GroupBy(clip => clip.Level)
                 .Select(g => new LevelInAVideo(video.FilePath, g.Key) {
@@ -123,9 +121,9 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
         return new ProcessVideos(
             _ffmpegService,
             new RegularClipProcessor(
-                _clipDelays
+                _settings.GetClipDelays()
             ),
-            _videoFolder,
+            _settings.VideoFolder,
             GetRowsToProcess()
         );
     }
@@ -153,7 +151,7 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
 
     private Button GetProcessGoldenButton() {
         return GetButton(Dialog.Clean("VIDCUTTER_PROCESS_GOLDEN"), () => {
-            Overworld.Goto<OuiProcessGoldenConfiguration>().Configure(_ffmpegService, _videoFolder, GetRowsToProcess());
+            Overworld.Goto<OuiProcessGoldenConfiguration>().Configure(_ffmpegService, _settings.VideoFolder, _settings.VideoOffset, GetRowsToProcess());
         });
     }
 

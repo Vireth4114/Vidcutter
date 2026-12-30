@@ -10,6 +10,8 @@ MODOPTIONS_VIDCUTTER_VIDEOFOLDER_SUB= Dossier où les vidéos sont stockées.
 MODOPTIONS_VIDCUTTER_DELAYRESPAWN= Délai avant réapparition
 MODOPTIONS_VIDCUTTER_DELAYPASS= Délai après passage de la salle
 MODOPTIONS_VIDCUTTER_DELAYCOMPLETE= Délai après fin du chapitre
+MODOPTIONS_VIDCUTTER_VIDEOOFFSET= Décalage de la vidéo
+MODOPTIONS_VIDCUTTER_VIDEOOFFSET_SUB= Modifiez ce paramètre si vous sentez un décalage avec tous les délais à 0.{n}(Selon le logiciel d'enregistrement, tous les clips peuvent être décalés)  
 MODOPTIONS_VIDCUTTER_CRF= CRF
 MODOPTIONS_VIDCUTTER_CRF_SUB= CRF est un paramètre de qualité vidéo. Valeure basse = meilleure qualité, mais + grand fichier.
 MODOPTIONS_VIDCUTTER_CUTVIDEOS= Couper le(s) vidéo(s)
