@@ -25,20 +25,18 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
     private readonly List<LevelRow> _rows = [];
     
     private FFmpegService _ffmpegService;
-    private string _videoFolder;
-    private ClipDelays _clipDelays;
+    private ISettings _settings;
     
     private TextMenu _menu;
 
     public void Configure(FFmpegService ffmpegService, ISettings settings) {
         _ffmpegService = ffmpegService;
-        _videoFolder = settings.VideoFolder;
-        _clipDelays = settings.GetClipDelays();
+        _settings = settings;
     }
 
     private void ReloadMenu() {
         VideoFileRepository videoFileRepository = new(new VideoDurationProvider(_ffmpegService));
-        ClipProcessor clipProcessor = new();
+        RegularClipProcessor regularClipProcessor = new();
         TextMenu oldMenu = _menu;
         if (oldMenu != null) {
             Scene.Remove(oldMenu);
@@ -50,12 +48,11 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
         _rows.Clear();
         _selectedRows.Clear();
 
-        foreach (VideoFile video in videoFileRepository.GetAllVideos(_videoFolder)) {
-            HashSet<LevelInAVideo> rowsForVideo = clipProcessor.GetClipsFromLogs(LogService.GetAllLogs(video))
+        foreach (VideoFile video in videoFileRepository.GetAllVideos(_settings.VideoFolder)) {
+            HashSet<LevelInAVideo> rowsForVideo = regularClipProcessor.GetClipsFromLogs(LogService.GetAllLogs(video))
                 .GroupBy(clip => clip.Level)
                 .Select(g => new LevelInAVideo(video.FilePath, g.Key) {
-                    FirstLog = g.First().Start,
-                    LastLog = g.Last().End
+                    Logs = LogService.GetAllLogs(video, g.Key)
                 })
                 .ToHashSet();
             Logger.Info("Vidcutter", $"Video {video.FileName} has {rowsForVideo.Count} levels");
@@ -71,6 +68,7 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
         } else {
             _menu.Add(GetProcessButton());
             _menu.Add(GetProcessAndDeleteButton());
+            _menu.Add(GetProcessGoldenButton());
             _menu.Add(GetDeleteButton());
         }
 
@@ -106,23 +104,27 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
         return _selectedRows.Select(button => button.Data).ToList();
     }
 
-    private Button GetButton(string label, Action onPressed) {
+    private Button GetButton(string label, Action onPressed, bool autoDisable = true) {
         Button button = new(label) {
             OnPressed = onPressed,
             Disabled = true,
             AlwaysCenter = true
         };
-        _selectedRows.CollectionChanged += (_, _) => {
-            button.Disabled = _selectedRows.Count == 0;
-        };
+        if (autoDisable) {
+            _selectedRows.CollectionChanged += (_, _) => {
+                button.Disabled = _selectedRows.Count == 0;
+            };
+        }
         return button;
     }
 
     private ProcessVideos GetProcessVideosTask() {
         return new ProcessVideos(
             _ffmpegService,
-            _clipDelays,
-            _videoFolder,
+            new RegularClipProcessor(
+                _settings.GetClipDelays()
+            ),
+            _settings.VideoFolder,
             GetRowsToProcess()
         );
     }
@@ -146,6 +148,17 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
                 }
             );
         });
+    }
+
+    private Button GetProcessGoldenButton() {
+        Button button = GetButton(Dialog.Clean("VIDCUTTER_GOLDEN_PROCESS"), () => {
+            Overworld.Goto<OuiProcessGoldenConfiguration>().Configure(_ffmpegService, _settings.VideoFolder, _settings.VideoOffset, GetRowsToProcess());
+        });
+        _selectedRows.CollectionChanged += (_, _) => {
+            button.Disabled = _selectedRows.Select(rows => rows.Data.Level).Distinct().Count() != 1 ||
+                              !_selectedRows.All(rows => rows.Data.Logs.Any(log => log.IsGoldenRelated()));
+        };
+        return button;
     }
 
     private Button GetDeleteButton() {

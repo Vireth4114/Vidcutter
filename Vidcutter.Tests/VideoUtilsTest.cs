@@ -84,7 +84,7 @@ public class VideoUtilsTest {
             new(DateTime.Parse("18:40:35.312"), "CLOSE TO SPAWNPOINT", "Prologue", "1", true)
         ];
 
-        ClipProcessor processor = new();
+        RegularClipProcessor processor = new();
         List<GameplayClip> clips = processor.GetClipsFromLogs(logs);
 
         List<GameplayClip> expectedClips =

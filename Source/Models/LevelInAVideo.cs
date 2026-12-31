@@ -1,13 +1,16 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace Celeste.Mod.Vidcutter.Models;
 
-public record LevelInAVideo(string VideoPath, string Level) {
+public class LevelInAVideo(string videoPath, string level) {
+    public readonly string VideoPath = videoPath;
+    public readonly string Level = level;
     public string VideoName => Path.GetFileName(VideoPath);
-    public LoggedString FirstLog { get; init; }
-    public LoggedString LastLog { get; init; }
+    public List<LoggedString> Logs { get; init; }
     
     public bool HasLog(LoggedString log) {
-        return log.Level == Level && log.Time >= FirstLog.Time && log.Time <= LastLog.Time;
+        return log.Level == Level && log.Time >= Logs.First().Time && log.Time <= Logs.Last().Time;
     }
 }

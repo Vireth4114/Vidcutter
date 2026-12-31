@@ -4,17 +4,21 @@ using Celeste.Mod.Vidcutter.Models;
 
 namespace Celeste.Mod.Vidcutter.Services.GameplayClips;
 
-public class ClipProcessor(ClipDelays delays) {
+public class RegularClipProcessor(ClipDelays delays) : IClipProcessor {
     private readonly GameplayClipFactory _clipFactory = new(delays);
 
-    public ClipProcessor() : this(new ClipDelays(0, 0, 0)) { }
+    public RegularClipProcessor() : this(new ClipDelays(0, 0, 0)) { }
 
-    public List<GameplayClip> GetClipsFromLogs(List<LoggedString> parsedLines) {
+    public List<TimedGameplayClip> GetTimedClipsFromLogs(List<LoggedString> logs) {
+        return GetClipsFromLogs(logs).Select(clip => clip.ToTimedGameplayClip()).ToList();
+    }
+
+    public List<GameplayClip> GetClipsFromLogs(List<LoggedString> logs) {
         List<GameplayClip> processedClips = [];
         List<LoggedString> logsForCurrentClip = [];
-        for (int i = 0; i < parsedLines.Count; i++) {
-            LoggedString currentLine = parsedLines[i];
-            LoggedString nextLine = i < parsedLines.Count - 1 ? parsedLines[i + 1] : null;
+        for (int i = 0; i < logs.Count; i++) {
+            LoggedString currentLine = logs[i];
+            LoggedString nextLine = i < logs.Count - 1 ? logs[i + 1] : null;
 
             if (currentLine.Event == "RESTART CHAPTER") {
                 processedClips = processedClips.Where(clip => clip.Level != currentLine.Level).ToList();

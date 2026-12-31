@@ -13,7 +13,7 @@ public class VanillaLoggingHooks : IHook {
         State.LogWhenCloseToSpawnPoint = false;
     }
 
-    private static void OnDeath(On.Celeste.Level.orig_LoadLevel orig, Level self, Player.IntroTypes playerIntro, bool isFromLoader = false) {
+    private static void OnLoadLevel(On.Celeste.Level.orig_LoadLevel orig, Level self, Player.IntroTypes playerIntro, bool isFromLoader = false) {
         if (Engine.Scene is Level && playerIntro == Player.IntroTypes.Respawn) {
             State.IsFromASavestate = false;
             if (State.LastEvent != null && State.LastEvent.IsCollectable()) {
@@ -26,8 +26,27 @@ public class VanillaLoggingHooks : IHook {
         orig(self, playerIntro, isFromLoader);
     }
 
+    private static PlayerDeadBody OnPlayerDie(On.Celeste.Player.orig_Die orig, Player self, Vector2 direction, bool evenIfInvincible, bool registerDeathInStats) {
+        PlayerDeadBody deadBody = orig(self, direction, evenIfInvincible, registerDeathInStats);
+        if (deadBody.HasGolden) {
+            HookManager.Log("GOLDEN DEATH", session: self.SceneAs<Level>().Session);
+        }
+        return deadBody;
+    }
+
+    private static void OnGrabGolden(On.Celeste.Strawberry.orig_OnPlayer orig, Strawberry self, Player player) {
+        if (self.Follower.Leader == null && self.Golden) {
+            HookManager.Log("GOLDEN GRAB", session: self.SceneAs<Level>().Session);
+        }
+        orig(self, player);
+    }
+
     private static void OnCollectStrawberry(On.Celeste.Strawberry.orig_OnCollect orig, Strawberry self) {
-        HookManager.Log("BERRY", session: self.SceneAs<Level>().Session);
+        if (self.Golden) {
+            HookManager.Log("GOLDEN", session: self.SceneAs<Level>().Session);
+        } else {
+            HookManager.Log("BERRY", session: self.SceneAs<Level>().Session);
+        }
         orig(self);
     }
 
@@ -82,7 +101,9 @@ public class VanillaLoggingHooks : IHook {
     
     public void Load() {
         Everest.Events.Level.OnComplete += OnComplete;
-        On.Celeste.Level.LoadLevel += OnDeath;
+        On.Celeste.Level.LoadLevel += OnLoadLevel;
+        On.Celeste.Player.Die += OnPlayerDie;
+        On.Celeste.Strawberry.OnPlayer += OnGrabGolden;
         On.Celeste.Player.Update += OnPlayerUpdate;
         On.Celeste.Strawberry.OnCollect += OnCollectStrawberry;
         On.Celeste.Cassette.OnPlayer += OnCollectCassette;
@@ -94,7 +115,9 @@ public class VanillaLoggingHooks : IHook {
 
     public void Unload() {
         Everest.Events.Level.OnComplete -= OnComplete;
-        On.Celeste.Level.LoadLevel -= OnDeath;
+        On.Celeste.Level.LoadLevel -= OnLoadLevel;
+        On.Celeste.Player.Die -= OnPlayerDie;
+        On.Celeste.Strawberry.OnPlayer -= OnGrabGolden;
         On.Celeste.Player.Update -= OnPlayerUpdate;
         On.Celeste.Strawberry.OnCollect -= OnCollectStrawberry;
         On.Celeste.Cassette.OnPlayer -= OnCollectCassette;

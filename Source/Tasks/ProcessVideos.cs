@@ -16,12 +16,11 @@ namespace Celeste.Mod.Vidcutter.Tasks;
 
 public class ProcessVideos(
     FFmpegService ffmpegService,
-    ClipDelays delays,
+    IClipProcessor clipProcessor,
     string outputFolder,
     List<LevelInAVideo> rows
 ) : ITask {
     private static readonly string ClipsIndexFile = Path.Combine(VidcutterWorkingDirectory, "videos.txt");
-    private readonly ClipProcessor _clipProcessor = new(delays);
     private VideoFileRepository VideoFileRepository => new(new VideoDurationProvider(ffmpegService));
     
     public void Execute(IProgress progress, Action onComplete = null) {
@@ -54,10 +53,10 @@ public class ProcessVideos(
             VideoFileRepository.Get(levelInAVideo.VideoPath),
             levelInAVideo.Level
         );
-        List<GameplayClip> clips = _clipProcessor.GetClipsFromLogs(logsForRow).FindAll(clip => clip.Duration > 0.2);
+        List<TimedGameplayClip> clips = clipProcessor.GetTimedClipsFromLogs(logsForRow);
         VideoFile video = VideoFileRepository.Get(levelInAVideo.VideoPath);
         int clipIdx = startIdx;
-        foreach (GameplayClip clip in clips) {
+        foreach (TimedGameplayClip clip in clips) {
             progress.Progress = 0;
             progress.AddLine("- " + Dialog.Clean("VIDCUTTER_PROCESSINGCLIP") + $" {clipIdx - startIdx + 1}/{clips.Count}");
             Logger.Info("Vidcutter", $"Processing clip {clip}");
@@ -66,8 +65,8 @@ public class ProcessVideos(
                 
             ffmpegService.CutClip(
                 video.FilePath, 
-                clip.StartTimeWithDelay - video.CreationTime, 
-                clip.EndTimeWithDelay - video.CreationTime,
+                clip.StartTime - video.CreationTime, 
+                clip.EndTime - video.CreationTime,
                 output: Path.Combine(VidcutterWorkingDirectory, videoName),
                 newprogress => progress.Progress = newprogress
             );

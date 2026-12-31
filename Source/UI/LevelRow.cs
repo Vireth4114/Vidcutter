@@ -26,12 +26,21 @@ public class LevelRow : Button {
     }
 
     private static string GetLabel(LevelInAVideo levelInAVideo) {
-        LoggedString lastLog = levelInAVideo.LastLog;
+        LoggedString lastLog = levelInAVideo.Logs.Last();
         string completion;
-        if (lastLog.Event == "LEVEL COMPLETE") {
-            completion = Dialog.Clean("VIDCUTTER_LEVEL_CLEARED");
+        int goldenRunsCount = levelInAVideo.Logs.Count(log => log.Event == "GOLDEN GRAB");
+        if (goldenRunsCount != 0) {
+            if (levelInAVideo.Logs.Any(log => log.Event == "GOLDEN")) {
+                completion = Dialog.Clean("VIDCUTTER_GOLDEN_COLLECTED");
+            } else {
+                completion = $"{goldenRunsCount} " + Dialog.Clean("VIDCUTTER_GOLDEN_RUNS");
+            }
         } else {
-            completion = Dialog.Clean("VIDCUTTER_LEVEL_UNTIL") + $" {lastLog.Room}";
+            if (lastLog.Event == "LEVEL COMPLETE") {
+                completion = Dialog.Clean("VIDCUTTER_LEVEL_CLEARED");
+            } else {
+                completion = Dialog.Clean("VIDCUTTER_LEVEL_UNTIL") + $" {lastLog.Room}";
+            }
         }
         return WordWrap($"{levelInAVideo.Level} ({completion})");
     }
