@@ -61,7 +61,7 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
             OnValueChange = value => _configuration.ClipMode = (GoldenClipMode) value
         };
 
-        TextMenu.Slider secondsSlider = MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_SECONDS", 0.1f, 0, 100, _configuration.SecondsBeforeEnd, i => _configuration.SecondsBeforeEnd = i);
+        TextMenu.Slider secondsSlider = MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_SECONDS", 0, 100, _configuration.SecondsBeforeEnd, i => _configuration.SecondsBeforeEnd = i);
         secondsSlider.Visible = _configuration.ClipMode == GoldenClipMode.CutLastSeconds;
         enumSlider.OnValueChange += value => secondsSlider.Visible = (GoldenClipMode) value == GoldenClipMode.CutLastSeconds;
         
@@ -79,7 +79,7 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
             OnValueChange = value => _configuration.CollectClipMode = (GoldenClipMode) value
         };
 
-        TextMenu.Slider collectSecondsSlider = MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_SECONDS", 0.5f, 0, 100, _configuration.SecondsBeforeCollect, i => _configuration.SecondsBeforeCollect = i);
+        TextMenu.Slider collectSecondsSlider = MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_SECONDS", 0, 100, _configuration.SecondsBeforeCollect, i => _configuration.SecondsBeforeCollect = i);
         collectSecondsSlider.Visible = _configuration.CollectClipMode == GoldenClipMode.CutLastSeconds;
         collectEnumSlider.OnValueChange += value => collectSecondsSlider.Visible = (GoldenClipMode) value == GoldenClipMode.CutLastSeconds;
         
@@ -87,9 +87,9 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
         _menu.Add(collectSecondsSlider);
         
         
-        _menu.Add(MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_DELAYBEFORE", 0.2f, -10, 0, _delayBefore, i => _delayBefore = i));
-        _menu.Add(MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_DELAYAFTERDEATH", 0.2f, 0, 20, _delayAfterDeath, i => _delayAfterDeath = i));
-        _menu.Add(MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_DELAYAFTERGOLDEN", 1, 0, 300, _delayAfterGolden, i => _delayAfterGolden = i));
+        _menu.Add(MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_DELAYBEFORE", -10, 0, _delayBefore, i => _delayBefore = i));
+        _menu.Add(MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_DELAYAFTERDEATH", 0, 20, _delayAfterDeath, i => _delayAfterDeath = i));
+        _menu.Add(MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_DELAYAFTERGOLDEN", 0, 300, _delayAfterGolden, i => _delayAfterGolden = i));
 
         
         _menu.Add(new TextMenu.Button(Dialog.Clean("VIDCUTTER_GOLDEN_PROCESS")) {

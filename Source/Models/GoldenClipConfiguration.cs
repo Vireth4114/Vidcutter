@@ -1,5 +1,3 @@
-using System;
-
 namespace Celeste.Mod.Vidcutter.Models;
 
 public class GoldenClipConfiguration {

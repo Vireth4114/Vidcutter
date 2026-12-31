@@ -20,25 +20,25 @@ public class VidcutterModuleSettings : EverestModuleSettings, ISettings {
     [SettingIgnore]
     public float DelayStart { get; set; } = -0.8f;
     public void CreateDelayStartEntry(TextMenu menu, bool inGame) {
-        menu.Add(MenuUtils.GetSecondsSlider("MODOPTIONS_VIDCUTTER_DELAYRESPAWN", 0.2f, -10, 0, DelayStart, i => DelayStart = i));
+        menu.Add(MenuUtils.GetSecondsSlider("MODOPTIONS_VIDCUTTER_DELAYRESPAWN", -10, 0, DelayStart, i => DelayStart = i));
     }
 
     [SettingIgnore]
     public float DelayEnd { get; set; } = 1.2f;
     public void CreateDelayEndEntry(TextMenu menu, bool inGame) {
-        menu.Add(MenuUtils.GetSecondsSlider("MODOPTIONS_VIDCUTTER_DELAYPASS", 0.2f, 0, 20, DelayEnd, i => DelayEnd = i));
+        menu.Add(MenuUtils.GetSecondsSlider("MODOPTIONS_VIDCUTTER_DELAYPASS", 0, 20, DelayEnd, i => DelayEnd = i));
     }
 
     [SettingIgnore]
     public float DelayComplete { get; set; } = 20;
     public void CreateDelayCompleteEntry(TextMenu menu, bool inGame) {
-        menu.Add(MenuUtils.GetSecondsSlider("MODOPTIONS_VIDCUTTER_DELAYCOMPLETE", 1, 0, 500, DelayComplete, i => DelayComplete = i));
+        menu.Add(MenuUtils.GetSecondsSlider("MODOPTIONS_VIDCUTTER_DELAYCOMPLETE", 0, 500, DelayComplete, i => DelayComplete = i));
     }
 
     [SettingIgnore]
     public float VideoOffset { get; set; } = 0.6f;
     public void CreateVideoOffsetEntry(TextMenu menu, bool inGame) {
-        TextMenu.Slider slider = MenuUtils.GetSecondsSlider("MODOPTIONS_VIDCUTTER_VIDEOOFFSET", 0.2f, -2, 4, VideoOffset, i => VideoOffset = i);
+        TextMenu.Slider slider = MenuUtils.GetSecondsSlider("MODOPTIONS_VIDCUTTER_VIDEOOFFSET", -2, 4, VideoOffset, i => VideoOffset = i);
         TextMenuExt.EaseInSubHeaderExt subHeader = new(Dialog.Clean("MODOPTIONS_VIDCUTTER_VIDEOOFFSET_SUB"), false, menu) {
             HeightExtra = 0.0f
         };
