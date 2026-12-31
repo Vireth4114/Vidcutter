@@ -10,6 +10,7 @@ using Celeste.Mod.Vidcutter.Services.FFmpeg;
 using Celeste.Mod.Vidcutter.Services.GameplayClips;
 using Celeste.Mod.Vidcutter.Services.Logs;
 using Celeste.Mod.Vidcutter.Tasks;
+using Celeste.Mod.Vidcutter.Utils;
 using Microsoft.Xna.Framework;
 using Monocle;
 
@@ -19,94 +20,83 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
     private const float OnScreenX = 960f;
     private const float OffScreenX = 2880f;
     private float _alpha;
-    private List<LevelInAVideo> _rows;
+    private TextMenu _menu;
     
     private FFmpegService _ffmpegService;
     private string _videoFolder;
     private float _videoOffset;
-    private VideoFileRepository _videoFileRepository;
+    private List<LevelInAVideo> _rows;
 
+    private readonly GoldenClipConfiguration _configuration = new();
+    
     private float _delayBefore;
     private float _delayAfterDeath;
-    private int _delayAfterGolden;
-
-    private string _cutoffRoom;
-    private GoldenClipMode _goldenClipMode;
-    private TimeSpan _secondsBeforeEnd;
-    
-    private TextMenu _menu;
+    private float _delayAfterGolden;
 
     public void Configure(FFmpegService ffmpegService, string videoFolder, float videoOffset, List<LevelInAVideo> rows) {
         _ffmpegService = ffmpegService;
         _videoFolder = videoFolder;
         _videoOffset = videoOffset;
         _rows = rows;
-        _videoFileRepository = new VideoFileRepository(new VideoDurationProvider(ffmpegService));
     }
 
     private void ReloadMenu() {
-        TextMenu oldMenu = _menu;
-        if (oldMenu != null) {
-            Scene.Remove(oldMenu);
+        if (_menu != null) {
+            Scene.Remove(_menu);
         }
         _menu = new TextMenu();
         List<string> rooms = GetAllRooms();
-
-        _menu.Add(new TextMenuExt.EnumerableSlider<string>("Only cut runs from", rooms, rooms.LastOrDefault()) {
-            OnValueChange = value => _cutoffRoom = value
+        
+        _menu.Add(new TextMenuExt.EnumerableSlider<string>(Dialog.Clean("VIDCUTTER_GOLDEN_CUTOFF"), rooms, rooms.LastOrDefault()) {
+            OnValueChange = value => _configuration.CutoffRoom = value
         });
-
-        TextMenu.Slider secondsSlider = new("Seconds", i => $"{i/10.0}s", -100, 0, -2) {
-            OnValueChange = value => _secondsBeforeEnd = TimeSpan.FromSeconds(-value/10.0)
+        
+        TextMenu.Slider enumSlider = new(
+            Dialog.Clean("VIDCUTTER_GOLDEN_CLIPMODE"), 
+            i => Dialog.Clean("VIDCUTTER_GOLDEN_CLIPMODE_" + Enum.GetName((GoldenClipMode) i)),
+            0,
+            Enum.GetValues<GoldenClipMode>().Length - 1,
+            (int) _configuration.ClipMode
+        ) {
+            OnValueChange = value => _configuration.ClipMode = (GoldenClipMode) value
         };
-        
-        _menu.Add(
-            new TextMenuExt.EnumSlider<GoldenClipMode>("Clip runs") {
-                OnValueChange = value => {
-                    if (value == GoldenClipMode.CutLastSeconds) {
-                        _menu.Insert(2, secondsSlider);
-                    } else {
-                        _menu.Remove(secondsSlider);
-                    }
-                    _goldenClipMode = value;
-                }
-            }
-        );
-        
-        _menu.Add(new TextMenu.Slider("Delay before clip start", i => $"{i/5.0}s", -50, 0, (int)(_delayBefore*5.0)) {
-            OnValueChange = value => _delayBefore = value/5.0f
-        });
-        
-        _menu.Add(new TextMenu.Slider("Delay after death", i => $"{i/5.0}s", 0, 100, (int)(_delayAfterDeath*5.0)) {
-            OnValueChange = value => _delayAfterDeath = value/5.0f
-        });
-        
-        _menu.Add(new TextMenu.Slider("Delay after golden collect", i => $"{i}s", 0, 300, (int)(_delayAfterGolden*5.0)) {
-            OnValueChange = value => _delayAfterGolden = value
-        });
 
-        _menu.Add(new TextMenu.Button("Process") {
+        TextMenu.Slider secondsSlider = MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_SECONDS", 0.1f, 0, 100, _configuration.SecondsBeforeEnd, i => _configuration.SecondsBeforeEnd = i);
+        secondsSlider.Visible = _configuration.ClipMode == GoldenClipMode.CutLastSeconds;
+        enumSlider.OnValueChange += value => secondsSlider.Visible = (GoldenClipMode) value == GoldenClipMode.CutLastSeconds;
+        
+        _menu.Add(enumSlider);
+        _menu.Add(secondsSlider);
+        
+        
+        TextMenu.Slider collectEnumSlider = new(
+            Dialog.Clean("VIDCUTTER_GOLDEN_COLLECT_CLIPMODE"), 
+            i => Dialog.Clean("VIDCUTTER_GOLDEN_CLIPMODE_" + Enum.GetName((GoldenClipMode) i)),
+            0,
+            Enum.GetValues<GoldenClipMode>().Length - 1,
+            (int) _configuration.CollectClipMode
+        ) {
+            OnValueChange = value => _configuration.CollectClipMode = (GoldenClipMode) value
+        };
+
+        TextMenu.Slider collectSecondsSlider = MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_SECONDS", 0.5f, 0, 100, _configuration.SecondsBeforeCollect, i => _configuration.SecondsBeforeCollect = i);
+        collectSecondsSlider.Visible = _configuration.CollectClipMode == GoldenClipMode.CutLastSeconds;
+        collectEnumSlider.OnValueChange += value => collectSecondsSlider.Visible = (GoldenClipMode) value == GoldenClipMode.CutLastSeconds;
+        
+        _menu.Add(collectEnumSlider);
+        _menu.Add(collectSecondsSlider);
+        
+        
+        _menu.Add(MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_DELAYBEFORE", 0.2f, -10, 0, _delayBefore, i => _delayBefore = i));
+        _menu.Add(MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_DELAYAFTERDEATH", 0.2f, 0, 20, _delayAfterDeath, i => _delayAfterDeath = i));
+        _menu.Add(MenuUtils.GetSecondsSlider("VIDCUTTER_GOLDEN_DELAYAFTERGOLDEN", 1, 0, 300, _delayAfterGolden, i => _delayAfterGolden = i));
+
+        
+        _menu.Add(new TextMenu.Button(Dialog.Clean("VIDCUTTER_GOLDEN_PROCESS")) {
             AlwaysCenter = true,
             OnPressed = () => {
-                new ProcessVideos(
-                    _ffmpegService,
-                    new GoldenClipProcessor(
-                        new GoldenClipConfiguration(
-                            _cutoffRoom,
-                            _goldenClipMode,
-                            _secondsBeforeEnd
-                        ),
-                        new ClipDelays(
-                            _delayBefore,
-                            _delayAfterDeath,
-                            _delayAfterGolden,
-                            _videoOffset
-                        )
-                    ),
-                    _videoFolder,
-                    _rows
-                ).Execute(
-                    new OuiVidcutterProgress(Dialog.Clean("VIDCUTTER_PROCESS_GOLDEN_TITLE")),
+                GetProcessVideos().Execute(
+                    new OuiVidcutterProgress(Dialog.Clean("VIDCUTTER_GOLDEN_PROCESS_TITLE")),
                     onComplete: () => Overworld.Goto<OuiModOptions>()
                 );
             }
@@ -115,30 +105,43 @@ public class OuiProcessGoldenConfiguration : Oui, OuiModOptions.ISubmenu {
         Scene.Add(_menu);
     }
 
+    private ProcessVideos GetProcessVideos() {
+        return new ProcessVideos(
+            _ffmpegService,
+            new GoldenClipProcessor(
+                _configuration,
+                new ClipDelays(_delayBefore, _delayAfterDeath, _delayAfterGolden, _videoOffset)
+            ),
+            _videoFolder,
+            _rows
+        );
+    }
+
     private List<string> GetAllRooms() {
+        VideoFileRepository videoFileRepository = new(new VideoDurationProvider(_ffmpegService));
         Dictionary<string, int> rooms = []; 
         foreach (LevelInAVideo levelInAVideo in _rows) {
             List<LoggedString> logs = LogService.GetAllLogs(
-                _videoFileRepository.Get(levelInAVideo.VideoPath),
+                videoFileRepository.Get(levelInAVideo.VideoPath),
                 levelInAVideo.Level
             );
             bool inGolden = false;
             foreach (LoggedString log in logs) {
+                if (log.Event == "GOLDEN GRAB") {
+                    inGolden = true;
+                }
                 if (inGolden) {
                     if (!rooms.ContainsKey(log.Room)) {
                         rooms[log.Room] = rooms.Count;
                     }
                 }
-                if (log.Event == "GOLDEN GRAB") {
-                    inGolden = true;
-                } else if (log.Event == "GOLDEN DEATH") {
+                if (log.Event is "GOLDEN DEATH" or "GOLDEN") {
                     inGolden = false;
                 }
             }
         }
         List<string> orderedRooms = new(new string[rooms.Count]);
         foreach (KeyValuePair<string, int> pair in rooms) {
-            Logger.Info("v", pair.Key+" "+pair.Value);
             orderedRooms[pair.Value] = pair.Key;
         }
         return orderedRooms;

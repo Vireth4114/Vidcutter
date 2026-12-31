@@ -52,8 +52,7 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
             HashSet<LevelInAVideo> rowsForVideo = regularClipProcessor.GetClipsFromLogs(LogService.GetAllLogs(video))
                 .GroupBy(clip => clip.Level)
                 .Select(g => new LevelInAVideo(video.FilePath, g.Key) {
-                    FirstLog = g.First().Start,
-                    LastLog = g.Last().End
+                    Logs = LogService.GetAllLogs(video, g.Key)
                 })
                 .ToHashSet();
             Logger.Info("Vidcutter", $"Video {video.FileName} has {rowsForVideo.Count} levels");
@@ -105,15 +104,17 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
         return _selectedRows.Select(button => button.Data).ToList();
     }
 
-    private Button GetButton(string label, Action onPressed) {
+    private Button GetButton(string label, Action onPressed, bool autoDisable = true) {
         Button button = new(label) {
             OnPressed = onPressed,
             Disabled = true,
             AlwaysCenter = true
         };
-        _selectedRows.CollectionChanged += (_, _) => {
-            button.Disabled = _selectedRows.Count == 0;
-        };
+        if (autoDisable) {
+            _selectedRows.CollectionChanged += (_, _) => {
+                button.Disabled = _selectedRows.Count == 0;
+            };
+        }
         return button;
     }
 
@@ -150,9 +151,14 @@ public class OuiVideoList : Oui, OuiModOptions.ISubmenu {
     }
 
     private Button GetProcessGoldenButton() {
-        return GetButton(Dialog.Clean("VIDCUTTER_PROCESS_GOLDEN"), () => {
+        Button button = GetButton(Dialog.Clean("VIDCUTTER_GOLDEN_PROCESS"), () => {
             Overworld.Goto<OuiProcessGoldenConfiguration>().Configure(_ffmpegService, _settings.VideoFolder, _settings.VideoOffset, GetRowsToProcess());
         });
+        _selectedRows.CollectionChanged += (_, _) => {
+            button.Disabled = _selectedRows.Select(rows => rows.Data.Level).Distinct().Count() != 1 ||
+                              !_selectedRows.All(rows => rows.Data.Logs.Any(log => log.IsGoldenRelated()));
+        };
+        return button;
     }
 
     private Button GetDeleteButton() {

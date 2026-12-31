@@ -16,7 +16,7 @@ public class GameplayClipFactory(ClipDelays delays) {
 
     public TimedGameplayClip CreateTimedFromEndLog(TimeSpan secondsBeforeEnd, LoggedString end) {
         return new TimedGameplayClip(
-            end.Time + TimeSpan.FromSeconds(delays.Start) - secondsBeforeEnd,
+            end.Time + TimeSpan.FromSeconds(GetEndDelay(end.Event)) - secondsBeforeEnd,
             end.Time + TimeSpan.FromSeconds(GetEndDelay(end.Event))
         );
     }

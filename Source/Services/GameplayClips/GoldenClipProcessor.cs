@@ -11,44 +11,47 @@ public class GoldenClipProcessor(GoldenClipConfiguration configuration, ClipDela
         List<TimedGameplayClip> processedClips = [];
         List<LoggedString> logsInRun = [];
         bool inGolden = false;
+        bool takeRun = false;
         foreach (LoggedString log in logs) {
             if (log.Event == "GOLDEN GRAB") {
                 inGolden = true;
             }
             if (inGolden) {
                 logsInRun.Add(log);
+                takeRun |= log.Room == configuration.CutoffRoom;
             }
             if (log.Event is "GOLDEN DEATH" or "GOLDEN") {
-                TimedGameplayClip timedGameplayClip = GetGameplayClip(logsInRun);
-                if (timedGameplayClip != null) {
-                    processedClips.Add(timedGameplayClip);
+                bool isGoldenCollect = log.Event == "GOLDEN";
+                if (isGoldenCollect || takeRun) {
+                    TimedGameplayClip timedGameplayClip = GetGameplayClip(logsInRun, isGoldenCollect);
+                    if (timedGameplayClip != null) {
+                        processedClips.Add(timedGameplayClip);
+                    }
                 }
                 logsInRun.Clear();
                 inGolden = false;
+                takeRun = false;
             }
         }
         return processedClips;
     }
 
-    private TimedGameplayClip GetGameplayClip(List<LoggedString> logsInRun) {
-        if (logsInRun.Count == 0) {
+    private TimedGameplayClip GetGameplayClip(List<LoggedString> logsInRun, bool goldenCollect) {
+        GoldenClipMode clipMode = goldenCollect ? configuration.CollectClipMode : configuration.ClipMode;
+        if (logsInRun.Count == 0 || clipMode == GoldenClipMode.NoClip) {
             return null;
         }
         LoggedString lastLog = logsInRun.Last();
-        if (configuration.ClipMode == GoldenClipMode.CutLastSeconds) {
-            return _clipFactory.CreateTimedFromEndLog(configuration.SecondsBeforeEnd, lastLog);
+        if (clipMode == GoldenClipMode.CutLastSeconds) {
+            float secondsBefore = goldenCollect ? configuration.SecondsBeforeCollect : configuration.SecondsBeforeEnd;
+            return _clipFactory.CreateTimedFromEndLog(TimeSpan.FromSeconds(secondsBefore), lastLog);
         }
-        LoggedString startLog;
-        switch (configuration.ClipMode) {
-            case GoldenClipMode.FromStartOfRun:
-                startLog = logsInRun.FirstOrDefault(); break;
-            case GoldenClipMode.FromCutoff:
-                startLog = logsInRun.FirstOrDefault(value => value.Room == configuration.CutoffRoom); break;
-            case GoldenClipMode.FromLastRoom:
-                startLog = logsInRun.FirstOrDefault(value => value.Room == lastLog.Room); break;
-            default:
-                throw new InvalidOperationException("Unauthorized golden clip mode");
-        }
+        LoggedString startLog = clipMode switch {
+            GoldenClipMode.FromStartOfRun => logsInRun.FirstOrDefault(),
+            GoldenClipMode.FromCutoff => logsInRun.FirstOrDefault(value => value.Room == configuration.CutoffRoom),
+            GoldenClipMode.FromLastRoom => logsInRun.FirstOrDefault(value => value.Room == lastLog.Room),
+            _ => throw new InvalidOperationException("Unauthorized golden clip mode")
+        };
         return startLog != null ? _clipFactory.Create(startLog, lastLog).ToTimedGameplayClip() : null;
     }
 }
